@@ -17,6 +17,7 @@
 
 import { loadSettings, saveSettings } from '../profile/settings_store.js';
 import { loadGlossary, saveGlossary } from './glossary.js';
+import { loadStory, saveStory, STORY_FIELDS, RESPONSE_MODES } from './story_context.js';
 
 const TABS = [
   { id: 'glossary', icon: '📖', label: 'Glossary',
@@ -30,6 +31,9 @@ const TABS = [
     placeholder: 'Stay in character. Never break the fourth wall. Keep responses under 300 words.' },
   { id: 'persona', icon: '👤', label: 'Persona',
     hint: 'Define who YOU are in the RP. This info is sent to the AI with every message.',
+    placeholder: '' },
+  { id: 'story', icon: '📖', label: 'Story',
+    hint: 'Story mode: steer replies toward fiction with continuity, distinct voices, and subtext. Scene settings below are sent to the AI while enabled for this thread.',
     placeholder: '' },
 ];
 
@@ -111,8 +115,61 @@ export function initContextEditor() {
   personaFields.appendChild(descLabel);
   personaFields.appendChild(descInput);
 
+  // Story has an enable toggle, a response-mode select, and a set of
+  // scene fields generated from STORY_FIELDS metadata.
+  const storyFields = document.createElement('div');
+  storyFields.className = 'pf-cxe-story-fields';
+  storyFields.hidden = true;
+
+  const storyEnableLabel = document.createElement('label');
+  storyEnableLabel.className = 'pf-field-label';
+  storyEnableLabel.style.cssText = 'display:flex;align-items:center;gap:6px;margin-bottom:8px;';
+  const storyEnable = document.createElement('input');
+  storyEnable.type = 'checkbox';
+  const storyEnableText = document.createElement('span');
+  storyEnableText.textContent = 'Enable story mode for this thread';
+  storyEnableLabel.appendChild(storyEnable);
+  storyEnableLabel.appendChild(storyEnableText);
+  storyFields.appendChild(storyEnableLabel);
+
+  const modeLabel = document.createElement('label');
+  modeLabel.className = 'pf-field-label';
+  modeLabel.textContent = 'Response mode';
+  modeLabel.style.cssText = 'display:block;margin-bottom:4px;';
+  const modeSelect = document.createElement('select');
+  modeSelect.className = 'pf-field-input';
+  modeSelect.style.marginBottom = '8px';
+  for (const m of RESPONSE_MODES) {
+    const opt = document.createElement('option');
+    opt.value = m.value;
+    opt.textContent = m.label;
+    modeSelect.appendChild(opt);
+  }
+  storyFields.appendChild(modeLabel);
+  storyFields.appendChild(modeSelect);
+
+  // Per-field inputs, keyed by STORY_FIELDS[].key for load/save.
+  const storyInputs = {};
+  for (const f of STORY_FIELDS) {
+    const lbl = document.createElement('label');
+    lbl.className = 'pf-field-label';
+    lbl.textContent = f.label;
+    lbl.style.cssText = 'display:block;margin-bottom:4px;';
+    const input = f.multiline
+      ? document.createElement('textarea')
+      : document.createElement('input');
+    if (f.multiline) { input.className = 'pf-glossary-textarea'; input.rows = 3; }
+    else { input.className = 'pf-field-input'; input.type = 'text'; }
+    input.placeholder = f.placeholder || '';
+    input.style.marginBottom = '8px';
+    storyInputs[f.key] = input;
+    storyFields.appendChild(lbl);
+    storyFields.appendChild(input);
+  }
+
   textareaWrap.appendChild(textarea);
   textareaWrap.appendChild(personaFields);
+  textareaWrap.appendChild(storyFields);
 
   // ---- Actions ----
   const actions = document.createElement('div');
@@ -148,16 +205,30 @@ export function initContextEditor() {
     const tab = TABS.find(t => t.id === tabId);
     hintEl.textContent = tab ? tab.hint : '';
 
-    // Show/hide persona fields vs textarea
-    if (tabId === 'persona') {
-      textarea.hidden = true;
-      personaFields.hidden = false;
+    // Pick which of the three input panels to show: the shared textarea,
+    // the persona fields, or the story fields.
+    const isPersona = tabId === 'persona';
+    const isStory = tabId === 'story';
+    textarea.hidden = isPersona || isStory;
+    personaFields.hidden = !isPersona;
+    storyFields.hidden = !isStory;
+
+    if (isPersona) {
       loadPersona();
+    } else if (isStory) {
+      loadStoryPanel();
     } else {
-      textarea.hidden = false;
-      personaFields.hidden = true;
       textarea.placeholder = tab ? tab.placeholder : '';
       loadTabData(tabId);
+    }
+  }
+
+  function loadStoryPanel() {
+    const st = loadStory(window.currentChatId);
+    storyEnable.checked = !!st.enabled;
+    modeSelect.value = st.responseMode || 'narrator';
+    for (const f of STORY_FIELDS) {
+      storyInputs[f.key].value = st[f.key] || '';
     }
   }
 
@@ -218,6 +289,12 @@ export function initContextEditor() {
         };
         saveSettings(s);
         try { bumpCounter('personaEdits'); } catch {}
+      } else if (activeTab === 'story' && threadId != null) {
+        // saveStory reads/writes settings itself (per-thread), so it's
+        // handled outside the shared `s` object above.
+        const data = { enabled: storyEnable.checked, responseMode: modeSelect.value };
+        for (const f of STORY_FIELDS) data[f.key] = storyInputs[f.key].value.trim();
+        saveStory(threadId, data);
       }
     } catch {}
     close();
@@ -235,7 +312,7 @@ export function initContextEditor() {
   btn.type = 'button';
   btn.className = 'pf-presets-btn';
   btn.textContent = '📝';
-  btn.title = 'Context Editor (glossary, banlist, reminder, persona)';
+  btn.title = 'Context Editor (glossary, banlist, reminder, persona, story)';
   btn.addEventListener('click', open);
 
   const inputArea = document.getElementById('chatInputEl') ||

@@ -102,6 +102,7 @@ export function initStopGenerating() {
       { name: 'anti-repetition',fn: typeof buildAntiRepetitionBlock === 'function' ? buildAntiRepetitionBlock : null },
       { name: 'persona',        fn: typeof buildPersonaBlock === 'function' ? buildPersonaBlock : null },
       { name: 'reminder',       fn: typeof buildReminderBlock === 'function' ? buildReminderBlock : null },
+      { name: 'story',          fn: typeof buildStoryBlock === 'function' ? buildStoryBlock : null },
     ];
 
     if (firstArg && typeof firstArg === 'object') {

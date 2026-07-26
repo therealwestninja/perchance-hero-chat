@@ -100,6 +100,7 @@
     "chat/context_dashboard.js",
     "chat/bookmarks.js",
     "chat/ai_writer.js",
+    "chat/story_context.js",
     "chat/context_editor.js",
     "chat/token_display.js",
     "chat/code_highlight.js",
