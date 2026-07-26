@@ -43,7 +43,7 @@ export function scoreArchetypes(stats) {
       id: a.id,
       label: a.label,
       description: a.description,
-      score: clamp01(a.score(s)),
+      score: clampScore01(a.score(s)),
     }))
     .sort((x, y) => y.score - x.score);
 }
@@ -206,7 +206,7 @@ const ARCHETYPES = [
 // ---- helpers ----
 
 /** Clamp to [0, 1]. */
-function clamp01(x) {
+function clampScore01(x) {
   const n = Number(x) || 0;
   return Math.max(0, Math.min(1, n));
 }
@@ -217,7 +217,7 @@ function clamp01(x) {
  */
 function satNorm(value, peak) {
   if (peak <= 0) return 0;
-  return clamp01(value / peak);
+  return clampScore01(value / peak);
 }
 
 /**
@@ -230,7 +230,7 @@ function bellish(value, center, r) {
   if (r <= 0) return value === center ? 1 : 0;
   const dist = Math.abs((Number(value) || 0) - center);
   const score = 1 - (dist / (2 * r));
-  return clamp01(score);
+  return clampScore01(score);
 }
 
 /**
@@ -240,6 +240,6 @@ function bellish(value, center, r) {
  */
 function weighted(pairs) {
   let sum = 0;
-  for (const [s, w] of pairs) sum += clamp01(s) * w;
-  return clamp01(sum);
+  for (const [s, w] of pairs) sum += clampScore01(s) * w;
+  return clampScore01(sum);
 }

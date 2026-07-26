@@ -22,7 +22,7 @@ import { loadHapticSettings } from './settings.js';
 import { saveMessageEdits, loadMessageEdits } from './settings.js';
 
 let _observer = null;
-let _initialized = false;
+let _msgHookInitialized = false;
 let _hapticEnabled = false;    // current character has haptics
 let _characterHaptics = null;  // normalized haptics config
 let _glyphTheme = {};
@@ -32,12 +32,12 @@ let _glyphTheme = {};
  * Idempotent.
  */
 export function initMessageHook() {
-  if (_initialized) return;
+  if (_msgHookInitialized) return;
 
   const chatEl = document.getElementById('chatMessagesEl');
   if (!chatEl) return;
 
-  _initialized = true;
+  _msgHookInitialized = true;
 
   // Load glyph theme from settings
   loadHapticSettings().then(s => {
@@ -246,7 +246,7 @@ export function destroyMessageHook() {
     _observer.disconnect();
     _observer = null;
   }
-  _initialized = false;
+  _msgHookInitialized = false;
   _hapticEnabled = false;
   _characterHaptics = null;
 }

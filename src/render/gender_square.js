@@ -103,8 +103,8 @@ export function createGenderSquare({ initialValue } = {}) {
     if (dx === 0 && dy === 0) return;
     ev.preventDefault();
     current = {
-      x01: clamp01(current.x01 + dx),
-      y01: clamp01(current.y01 + dy),
+      x01: gsClamp(current.x01 + dx),
+      y01: gsClamp(current.y01 + dy),
     };
     applyDotPosition(current);
     field.setAttribute('aria-valuetext', formatAria(current));
@@ -113,8 +113,8 @@ export function createGenderSquare({ initialValue } = {}) {
 
   function updateFromEvent(ev) {
     const rect = field.getBoundingClientRect();
-    const x = clamp01((ev.clientX - rect.left) / Math.max(1, rect.width));
-    const y = clamp01((ev.clientY - rect.top) / Math.max(1, rect.height));
+    const x = gsClamp((ev.clientX - rect.left) / Math.max(1, rect.width));
+    const y = gsClamp((ev.clientY - rect.top) / Math.max(1, rect.height));
     current = { x01: x, y01: y };
     applyDotPosition(current);
     field.setAttribute('aria-valuetext', formatAria(current));
@@ -128,10 +128,10 @@ export function createGenderSquare({ initialValue } = {}) {
   return root;
 }
 
-function clamp01(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
+function gsClamp(v) { return Math.max(0, Math.min(1, Number(v) || 0)); }
 function clamp01ish(v) {
   if (!v || typeof v !== 'object') return null;
-  return { x01: clamp01(v.x01), y01: clamp01(v.y01) };
+  return { x01: gsClamp(v.x01), y01: gsClamp(v.y01) };
 }
 function formatAria({ x01, y01 }) {
   // Describe position in rough terms for screen readers
